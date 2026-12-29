@@ -6,27 +6,27 @@
 
 ###############################################################################
 
-BRAKER4 results directory (CHANGE FOR EACH SPECIES)
+#BRAKER4 results directory (CHANGE FOR EACH SPECIES)
 
 RESULTS="/path/to/BR​​AKER4/results"
 
-eggNOG database directory (SAME FOR ALL SPECIES)
+#eggNOG database directory (SAME FOR ALL SPECIES)
 
 EGGNOG_DATA="/home/pranav/databases/eggnog"
 
-DIAMOND database
+#DIAMOND database
 
 DIAMOND_DB="${EGGNOG_DATA}/eggnog_proteins.dmnd"
 
-Species name (CHANGE FOR EACH SPECIES)
+#Species name (CHANGE FOR EACH SPECIES)
 
 SPECIES="V_komodoensis"
 
-Working directory (CHANGE FOR EACH SPECIES)
+#Working directory (CHANGE FOR EACH SPECIES)
 
 WORKDIR="/home/pranav/eggnog_${SPECIES}"
 
-Input and output directories
+#Input and output directories
 
 INPUTDIR="${WORKDIR}/input"
 OUTDIR="${WORKDIR}/output"
@@ -39,20 +39,20 @@ mkdir -p "$INPUTDIR" "$OUTDIR"
 
 ###############################################################################
 
-List available protein files
+#List available protein files
 
 ls -lh "$RESULTS"/braker*.aa.gz
 
-Check compressed FASTA integrity
+#Check compressed FASTA integrity
 
 zcat -t "$RESULTS/braker.aa.gz"
 zcat -t "$RESULTS/braker.longest.aa.gz"
 
-Count all predicted protein isoforms
+#Count all predicted protein isoforms
 
 zcat "$RESULTS/braker.aa.gz" | grep -c '^>'
 
-Count longest protein isoforms (one representative per gene)
+#Count longest protein isoforms (one representative per gene)
 
 zcat "$RESULTS/braker.longest.aa.gz" | grep -c '^>'
 
@@ -62,22 +62,20 @@ zcat "$RESULTS/braker.longest.aa.gz" | grep -c '^>'
 
 ###############################################################################
 
-Extract longest protein isoform per gene
+#Extract longest protein isoform per gene
 
-zcat "$RESULTS/braker.longest.aa.gz" 
+zcat "$RESULTS/braker.longest.aa.gz" \
+> "${INPUTDIR}/${SPECIES}_longest.faa"
 
-
-"${INPUTDIR}/${SPECIES}_longest.faa"
-
-Check number of proteins
+#Check number of proteins
 
 grep -c '^>' "${INPUTDIR}/${SPECIES}_longest.faa"
 
-Check FASTA headers and sequences
+#Check FASTA headers and sequences
 
 head -n 10 "${INPUTDIR}/${SPECIES}_longest.faa"
 
-Check FASTA size
+#Check FASTA size
 
 ls -lh "${INPUTDIR}/${SPECIES}_longest.faa"
 
@@ -87,16 +85,16 @@ ls -lh "${INPUTDIR}/${SPECIES}_longest.faa"
 
 ###############################################################################
 
-emapper.py 
--i "${INPUTDIR}/${SPECIES}_longest.faa" 
---itype proteins 
--m diamond 
---dmnd_algo auto 
---dmnd_db "$DIAMOND_DB" 
---data_dir "$EGGNOG_DATA" 
---output "$SPECIES" 
---output_dir "$OUTDIR" 
---cpu 24
+emapper.py \
+    -i "${INPUTDIR}/${SPECIES}_longest.faa" \
+    --itype proteins \
+    -m diamond \
+    --dmnd_algo auto \
+    --dmnd_db "$DIAMOND_DB" \
+    --data_dir "$EGGNOG_DATA" \
+    --output "$SPECIES" \
+    --output_dir "$OUTDIR" \
+    --cpu 24
 
 ###############################################################################
 
@@ -104,19 +102,19 @@ emapper.py
 
 ###############################################################################
 
-List output files
+#List output files
 
 ls -lh "$OUTDIR"
 
-Number of annotation records
+#Number of annotation records
 
 grep -vc '^#' "${OUTDIR}/${SPECIES}.emapper.annotations"
 
-Number of seed ortholog records
+#Number of seed ortholog records
 
 grep -vc '^#' "${OUTDIR}/${SPECIES}.emapper.seed_orthologs"
 
-Inspect annotation table
+#Inspect annotation table
 
 head -n 20 "${OUTDIR}/${SPECIES}.emapper.annotations"
 
