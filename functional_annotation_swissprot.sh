@@ -41,35 +41,7 @@ SWISSPROT="/home/pranav/databases/uniprot"
 mkdir -p "$INPUTDIR" "$OUTDIR"
 
 
-###############################################################################
-# STEP 3. VERIFY SWISSPROT DATABASE
-#
-# ONE-TIME DATABASE CHECK.
-#
-# Swiss-Prot files:
-#   uniprot_sprot.fasta.gz
-#   swissprot.dmnd
-#   swissprot_annotations.tsv
-###############################################################################
 
-cd /home/pranav/databases/uniprot
-
-# Check compressed FASTA integrity
-gzip -t uniprot_sprot.fasta.gz && echo "FASTA integrity: PASS"
-
-# Count FASTA protein records
-zgrep -c '^>' uniprot_sprot.fasta.gz
-
-# Inspect DIAMOND database
-diamond dbinfo --db swissprot.dmnd
-
-# Inspect annotation table
-head -2 swissprot_annotations.tsv
-
-# Count annotation records (includes header)
-wc -l swissprot_annotations.tsv
-
-###############################################################################
 # STEP 4. VERIFY FASTA AND ANNOTATION ACCESSION MATCHING
 #
 # ONE-TIME CHECK.
@@ -205,45 +177,31 @@ END {
 #   2. Best hit per query protein, selected by highest bit score.
 ###############################################################################
 
+export SPECIES WORKDIR INPUTDIR OUTDIR SWISSPROT RESULTS
+
 python - <<'PY'
+import os
 import pandas as pd
 from pathlib import Path
 
-workdir = Path(WORKDIR)
-outdir = workdir / "output"
-
-species = SPECIES
+workdir = Path(os.environ["WORKDIR"])
+outdir = Path(os.environ["OUTDIR"])
+species = os.environ["SPECIES"]
 
 hits_file = outdir / f"{species}_swissprot_hits.tsv"
-
-metadata_file = Path(
-    "/home/pranav/databases/uniprot/swissprot_annotations.tsv"
-)
+metadata_file = Path("/home/pranav/databases/uniprot/swissprot_annotations.tsv")
 
 columns = [
-    "query",
-    "subject",
-    "identity",
-    "alignment_length",
-    "query_length",
-    "subject_length",
-    "query_coverage",
-    "subject_coverage",
-    "evalue",
-    "bitscore",
-    "subject_title"
+    "query", "subject", "identity", "alignment_length",
+    "query_length", "subject_length", "query_coverage",
+    "subject_coverage", "evalue", "bitscore", "subject_title"
 ]
 
-hits = pd.read_csv(
-    hits_file,
-    sep="\t",
-    names=columns
-)
+hits = pd.read_csv(hits_file, sep="\t", names=columns)
 
 # Extract UniProt accession
 hits["accession"] = hits["subject"].str.split("|").str[1]
 
-# Read Swiss-Prot functional metadata
 metadata = pd.read_csv(metadata_file, sep="\t")
 
 # Join DIAMOND hits with UniProt metadata
@@ -288,7 +246,6 @@ print(f"{species}_swissprot_all_hits.tsv")
 print(f"{species}_swissprot_best_hits.tsv")
 PY
 
-
 ###############################################################################
 # STEP 10. SUMMARISE FUNCTIONAL ANNOTATION COVERAGE
 #
@@ -306,14 +263,23 @@ PY
 
 python - <<'PY'
 import pandas as pd
+from pathlib import Path
 
-species = SPECIES
-total = 15894
+species = "V_salvator"
 
-df = pd.read_csv(
-    f"{OUTDIR}/{species}_swissprot_best_hits.tsv",
-    sep="\t"
+input_file = Path(
+    f"/home/pranav/genome_assemblies/NCBI_data/V_salvator_2_ncbi/"
+    f"functional_annotation/swissprot/input/{species}_longest.faa"
 )
+
+hits_file = Path(
+    f"/home/pranav/genome_assemblies/NCBI_data/V_salvator_2_ncbi/"
+    f"functional_annotation/swissprot/output/{species}_swissprot_best_hits.tsv"
+)
+
+total = sum(1 for line in open(input_file) if line.startswith(">"))
+
+df = pd.read_csv(hits_file, sep="\t")
 
 print("INPUT PROTEINS:", total)
 print("Proteins with Swiss-Prot hits:", df["query"].nunique())
@@ -332,10 +298,6 @@ for col in fields:
     n = df[col].notna().sum()
     print(f"{col}: {n} ({n/total*100:.2f}%)")
 PY
-
-# IMPORTANT:
-# Update total in the Python block above to the actual number of
-# input proteins for each species.
 
 
 ###############################################################################
@@ -357,33 +319,35 @@ PY
 
 python - <<'PY'
 import pandas as pd
+import re
+from pathlib import Path
 
-df = pd.read_csv(
-    f"{OUTDIR}/{SPECIES}_swissprot_best_hits.tsv",
-    sep="\t"
+species = "V_salvator"
+
+outdir = Path(
+    "/home/pranav/genome_assemblies/NCBI_data/V_salvator_2_ncbi/"
+    "functional_annotation/swissprot/output"
 )
 
-total = 15894
+file = outdir / f"{species}_swissprot_best_hits.tsv"
 
-for col in ["identity", "query_coverage", "evalue", "bitscore"]:
-    df[col] = pd.to_numeric(df[col], errors="coerce")
+df = pd.read_csv(file, sep="\t")
 
-# Extract UniProt protein evidence level
-df["PE"] = df["subject_title"].str.extract(r"PE=(\d+)")[0]
+# Extract UniProt protein evidence level (PE)
+df["PE"] = df["subject_title"].str.extract(r"PE=(\d+)").astype(float)
 
-print("\n========== BASIC SUMMARY ==========")
-print("Input proteins:", total)
-print("Proteins with hits:", len(df))
-print("No-hit proteins:", total - len(df))
+print("========== INPUT SUMMARY ==========")
+print("Best-hit proteins:", len(df))
+print("Unique queries:", df["query"].nunique())
 
 print("\n========== SEQUENCE IDENTITY ==========")
 
 for label, condition in [
     ("<30%", df["identity"] < 30),
-    ("30–50%", (df["identity"] >= 30) & (df["identity"] < 50)),
-    ("50–70%", (df["identity"] >= 50) & (df["identity"] < 70)),
-    ("70–90%", (df["identity"] >= 70) & (df["identity"] < 90)),
-    ("90–100%", df["identity"] >= 90)
+    ("30-50%", (df["identity"] >= 30) & (df["identity"] < 50)),
+    ("50-70%", (df["identity"] >= 50) & (df["identity"] < 70)),
+    ("70-90%", (df["identity"] >= 70) & (df["identity"] < 90)),
+    ("90-100%", df["identity"] >= 90)
 ]:
     n = condition.sum()
     print(f"{label}: {n} ({n/len(df)*100:.2f}%)")
@@ -392,9 +356,9 @@ print("\n========== QUERY COVERAGE ==========")
 
 for label, condition in [
     ("<50%", df["query_coverage"] < 50),
-    ("50–70%", (df["query_coverage"] >= 50) & (df["query_coverage"] < 70)),
-    ("70–90%", (df["query_coverage"] >= 70) & (df["query_coverage"] < 90)),
-    ("90–100%", df["query_coverage"] >= 90)
+    ("50-70%", (df["query_coverage"] >= 50) & (df["query_coverage"] < 70)),
+    ("70-90%", (df["query_coverage"] >= 70) & (df["query_coverage"] < 90)),
+    ("90-100%", df["query_coverage"] >= 90)
 ]:
     n = condition.sum()
     print(f"{label}: {n} ({n/len(df)*100:.2f}%)")
@@ -415,13 +379,10 @@ print("\n========== COMBINED IDENTITY + COVERAGE ==========")
 for label, condition in [
     ("Identity >=90%, coverage >=90%",
      (df["identity"] >= 90) & (df["query_coverage"] >= 90)),
-
     ("Identity >=70%, coverage >=70%",
      (df["identity"] >= 70) & (df["query_coverage"] >= 70)),
-
     ("Identity >=50%, coverage >=50%",
      (df["identity"] >= 50) & (df["query_coverage"] >= 50)),
-
     ("Identity <50% or coverage <50%",
      (df["identity"] < 50) | (df["query_coverage"] < 50))
 ]:
@@ -431,7 +392,7 @@ for label, condition in [
 print("\n========== UNIPROT PROTEIN EVIDENCE ==========")
 
 for pe, n in df["PE"].value_counts().sort_index().items():
-    print(f"PE={pe}: {n} ({n/len(df)*100:.2f}%)")
+    print(f"PE={int(pe)}: {n} ({n/len(df)*100:.2f}%)")
 
 print("\n========== OVERALL STATISTICS ==========")
 
@@ -458,11 +419,17 @@ PY
 
 python - <<'PY'
 import pandas as pd
+from pathlib import Path
 
-species = SPECIES
+species = "V_salvator"
+
+outdir = Path(
+    "/home/pranav/genome_assemblies/NCBI_data/V_salvator_2_ncbi/"
+    "functional_annotation/swissprot/output"
+)
 
 df = pd.read_csv(
-    f"{OUTDIR}/{species}_swissprot_best_hits.tsv",
+    outdir / f"{species}_swissprot_best_hits.tsv",
     sep="\t"
 )
 
@@ -476,13 +443,12 @@ low = low.sort_values(
     ascending=[True, True]
 )
 
-low.to_csv(
-    f"{OUTDIR}/{species}_swissprot_low_quality_hits.tsv",
-    sep="\t",
-    index=False
-)
+output = outdir / f"{species}_swissprot_low_quality_hits.tsv"
+
+low.to_csv(output, sep="\t", index=False)
 
 print("Low-quality candidate matches:", len(low))
+print("Percentage of best hits:", f"{len(low)/len(df)*100:.2f}%")
 
 print("\nLowest-coverage examples:")
 
@@ -497,6 +463,8 @@ print(
         "bitscore"
     ]].head(20).to_string(index=False)
 )
+
+print("\nSaved:", output)
 PY
 
 
