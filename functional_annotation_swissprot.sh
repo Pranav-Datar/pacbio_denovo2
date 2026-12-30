@@ -25,7 +25,7 @@ SPECIES="V_komodoensis"
 
 RESULTS="/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/braker_work/output/V_komodoensis/results"
 
-WORKDIR="/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/functional_annotation/swissprot"
+WORKDIR="/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/"
 
 INPUTDIR="${WORKDIR}/input"
 OUTDIR="${WORKDIR}/output"
