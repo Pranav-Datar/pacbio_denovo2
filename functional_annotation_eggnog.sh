@@ -124,44 +124,70 @@ head -n 20 "${OUTDIR}/${SPECIES}.emapper.annotations"
 
 ###############################################################################
 
-python - "${OUTDIR}/${SPECIES}.emapper.annotations" <<'PY'
+python - "${OUTDIR}/${SPECIES}.emapper.annotations" \
+"${INPUTDIR}/${SPECIES}_longest.faa" <<'PY'
+
 import pandas as pd
 import sys
 
-filename = sys.argv[1]
+annotation_file = sys.argv[1]
+fasta_file = sys.argv[2]
 
-with open(filename) as fh:
-header = next(line for line in fh if line.startswith("#query"))
+# Count input proteins
+with open(fasta_file) as fh:
+    input_count = sum(line.startswith(">") for line in fh)
+
+# Read eggNOG header
+with open(annotation_file) as fh:
+    header = next(line for line in fh if line.startswith("#query"))
 
 columns = header.lstrip("#").strip().split("\t")
 
+# Read annotation records
 df = pd.read_csv(
-filename,
-sep="\t",
-comment="#",
-names=columns,
-header=None,
-dtype=str
+    annotation_file,
+    sep="\t",
+    comment="#",
+    names=columns,
+    header=None,
+    dtype=str
 )
 
+print("\nINPUT AND OUTPUT CHECK")
+print("----------------------")
+print("Input proteins:", input_count)
+print("Annotation records:", len(df))
+print("Unique query IDs:", df["query"].nunique())
+
+if len(df) == input_count and df["query"].nunique() == input_count:
+    print("Record check: PASSED")
+else:
+    print("Record check: CHECK REQUIRED")
+
 fields = [
-"Preferred_name",
-"GOs",
-"EC",
-"KEGG_ko",
-"KEGG_Pathway",
-"COG_category",
-"PFAMs"
+    "Preferred_name",
+    "GOs",
+    "EC",
+    "KEGG_ko",
+    "KEGG_Pathway",
+    "KEGG_Module",
+    "KEGG_Reaction",
+    "COG_category",
+    "BRITE",
+    "KEGG_TC",
+    "CAZy",
+    "PFAMs"
 ]
 
-print("\nTotal protein records:", len(df))
-print()
+print("\nANNOTATION COVERAGE")
+print("-------------------")
 
 for field in fields:
-if field in df.columns:
-valid = df[field].notna() & ~df[field].isin(["-", ""])
-n = valid.sum()
-print(f"{field:20s} {n:6d}/{len(df)} ({n/len(df)*100:.1f}%)")
+    if field in df.columns:
+        valid = df[field].notna() & ~df[field].isin(["-", ""])
+        n = valid.sum()
+        print(f"{field:20s} {n:6d}/{len(df)} ({n/len(df)*100:.1f}%)")
+
 PY
 
 ###############################################################################
