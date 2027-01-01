@@ -53,16 +53,19 @@ mkdir -p "$INPUTDIR" "$OUTDIR"
 python - <<'PY'
 import gzip
 
+fasta_file = "/home/pranav/databases/uniprot/uniprot_sprot.fasta.gz"
+annotation_file = "/home/pranav/databases/uniprot/swissprot_annotations.tsv"
+
 fasta = set()
 
-with gzip.open("uniprot_sprot.fasta.gz", "rt") as f:
+with gzip.open(fasta_file, "rt") as f:
     for line in f:
         if line.startswith(">"):
             fasta.add(line.split("|")[1])
 
 annotations = set()
 
-with open("swissprot_annotations.tsv") as f:
+with open(annotation_file) as f:
     next(f)
     for line in f:
         annotations.add(line.split("\t", 1)[0])
