@@ -67,6 +67,9 @@ zcat "$RESULTS/braker.longest.aa.gz" | grep -c '^>'
 zcat "$RESULTS/braker.longest.aa.gz" \
 > "${INPUTDIR}/${SPECIES}_longest.faa"
 
+
+#generally the longest isoforms are used, to reduce the redundancy that can occur by including the other shorter isoforms. Selecting the longest coding isoform gives you one representative protein per locus.
+
 #Check number of proteins
 
 grep -c '^>' "${INPUTDIR}/${SPECIES}_longest.faa"
