@@ -262,41 +262,52 @@ PY
 ###############################################################################
 
 python - <<'PY'
+import os
 import pandas as pd
 from pathlib import Path
 
-species = "V_salvator"
+species = os.environ["SPECIES"]
+outdir = Path(os.environ["RESULTS"])
 
-input_file = Path(
-    f"/home/pranav/genome_assemblies/NCBI_data/V_salvator_2_ncbi/"
-    f"functional_annotation/swissprot/input/{species}_longest.faa"
+input_file = outdir / f"{species}_swissprot_best_hits.tsv"
+
+df = pd.read_csv(input_file, sep="\t")
+
+low = df[
+    (df["identity"] < 50) |
+    (df["query_coverage"] < 50)
+].copy()
+
+low = low.sort_values(
+    ["query_coverage", "identity"],
+    ascending=[True, True]
 )
 
-hits_file = Path(
-    f"/home/pranav/genome_assemblies/NCBI_data/V_salvator_2_ncbi/"
-    f"functional_annotation/swissprot/output/{species}_swissprot_best_hits.tsv"
+output = outdir / f"{species}_swissprot_low_quality_hits.tsv"
+
+low.to_csv(output, sep="\t", index=False)
+
+print("========== LOW-QUALITY SWISSPROT HITS ==========")
+print("Species:", species)
+print("Total best hits:", len(df))
+print("Low-quality candidate matches:", len(low))
+print("Percentage of best hits:", f"{len(low)/len(df)*100:.2f}%" if len(df) else "NA")
+
+print("\nLowest-coverage examples:")
+
+print(
+    low[[
+        "query",
+        "Protein names",
+        "Organism",
+        "identity",
+        "query_coverage",
+        "evalue",
+        "bitscore"
+    ]].head(20).to_string(index=False)
 )
 
-total = sum(1 for line in open(input_file) if line.startswith(">"))
-
-df = pd.read_csv(hits_file, sep="\t")
-
-print("INPUT PROTEINS:", total)
-print("Proteins with Swiss-Prot hits:", df["query"].nunique())
-print("No-hit proteins:", total - df["query"].nunique())
-
-fields = [
-    "Protein names",
-    "Gene Names",
-    "Gene Ontology IDs",
-    "EC number"
-]
-
-print("\nANNOTATION COVERAGE")
-
-for col in fields:
-    n = df[col].notna().sum()
-    print(f"{col}: {n} ({n/total*100:.2f}%)")
+print("\nSaved:", output)
 PY
 
 
@@ -320,14 +331,12 @@ PY
 python - <<'PY'
 import pandas as pd
 import re
+import os
 from pathlib import Path
 
-species = "V_salvator"
 
-outdir = Path(
-    "/home/pranav/genome_assemblies/NCBI_data/V_salvator_2_ncbi/"
-    "functional_annotation/swissprot/output"
-)
+species = os.environ["SPECIES"]
+outdir = Path(os.environ["RESULTS"])
 
 file = outdir / f"{species}_swissprot_best_hits.tsv"
 
@@ -417,55 +426,6 @@ PY
 # They are retained for manual inspection.
 ###############################################################################
 
-python - <<'PY'
-import pandas as pd
-from pathlib import Path
-
-species = "V_salvator"
-
-outdir = Path(
-    "/home/pranav/genome_assemblies/NCBI_data/V_salvator_2_ncbi/"
-    "functional_annotation/swissprot/output"
-)
-
-df = pd.read_csv(
-    outdir / f"{species}_swissprot_best_hits.tsv",
-    sep="\t"
-)
-
-low = df[
-    (df["identity"] < 50) |
-    (df["query_coverage"] < 50)
-].copy()
-
-low = low.sort_values(
-    ["query_coverage", "identity"],
-    ascending=[True, True]
-)
-
-output = outdir / f"{species}_swissprot_low_quality_hits.tsv"
-
-low.to_csv(output, sep="\t", index=False)
-
-print("Low-quality candidate matches:", len(low))
-print("Percentage of best hits:", f"{len(low)/len(df)*100:.2f}%")
-
-print("\nLowest-coverage examples:")
-
-print(
-    low[[
-        "query",
-        "Protein names",
-        "Organism",
-        "identity",
-        "query_coverage",
-        "evalue",
-        "bitscore"
-    ]].head(20).to_string(index=False)
-)
-
-print("\nSaved:", output)
-PY
 
 
 ###############################################################################
