@@ -22,10 +22,11 @@ DIAMOND_DB="${EGGNOG_DATA}/eggnog_proteins.dmnd"
 
 SPECIES="V_komodoensis"
 
+mkdir functional_annotation
 #Working directory (CHANGE FOR EACH SPECIES)
 
 WORKDIR="/home/pranav/eggnog_${SPECIES}"
-
+#(put the path for funcitonal_annotation"
 #Input and output directories
 
 INPUTDIR="${WORKDIR}/input"
