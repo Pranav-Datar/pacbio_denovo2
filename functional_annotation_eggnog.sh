@@ -99,6 +99,8 @@ emapper.py \
     --output_dir "$OUTDIR" \
     --cpu 24
 
+    #diamond is an analog of blast, works much faster than blast
+
 ###############################################################################
 
 5. CHECK FULL ANNOTATION OUTPUTS
