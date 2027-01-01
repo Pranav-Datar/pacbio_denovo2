@@ -531,6 +531,8 @@ sample_name,genome,genome_masked,protein_fasta,bam_files,fastq_r1,fastq_r2,sra_i
 V_komodoensis,/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/genome/V_komo_genome.fasta,/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/repeat_analysis/RM_files/repeatmaskerout_softmaskedgenome/V_komo_genome.fasta.masked,/home/pranav/genome_assemblies/protein_evidence/OrthoDB_v12/Vertebrata.fa:/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/reptile_proteins/P_vitticeps_protein.faa:/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/reptile_proteins/E_macularius_protein.faa:/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/reptile_proteins/A_mississippiensis_protein.faa,,/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/transcriptome_data/SRR8735152_1.fastq,/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/transcriptome_data/SRR8735152_2.fastq,,,,,,sauropsida_odb12
 EOF
 
+#replace "V_komodoensis,/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/genome/V_komo_genome.fasta,/home/pranav/genome_assemblies/NCBI_data/V_komodoensis_ncbi/repeat_analysis/RM_files/repeatmaskerout_softmaskedgenome/V_komo_genome.fasta.masked" with your specificities
+
 
 ###############################################################################
 # VALIDATE PROTEIN EVIDENCE
